@@ -1,7 +1,7 @@
 import { activeLocale, t } from "@/lib/i18n";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
-import { MapPin, MessageSquare, MessagesSquare, Pencil, Presentation, Search, Settings, Users } from "lucide-react";
+import { MessageSquare, MessagesSquare, Pencil, Presentation, Search, Users } from "lucide-react";
 import { BotAvatar } from "./Avatar";
 import { api, openBot, openBotThread, openRoomThread, useStore, visibleNotificationThread } from "@/state/store";
 import { useShowThreads } from "@/lib/thread-preferences";
@@ -303,8 +303,8 @@ function PaletteDialog({ close }: { close: () => void }) {
 
   const content = (entry: PaletteRow): React.ReactNode => {
     if (entry.kind === "action") {
-      const { action, label, keysShown, value } = entry.item;
-      const Icon = action.icon;
+      const { label, keysShown, value } = entry.item;
+      const Icon = entry.item.icon;
       return (
         <>
           <Icon size={16} strokeWidth={1.75} className="mx-1 shrink-0 text-ink-secondary" />
@@ -322,7 +322,7 @@ function PaletteDialog({ close }: { close: () => void }) {
     }
     if (entry.kind === "place" || entry.kind === "setting") {
       const { item } = entry;
-      const Icon = entry.kind === "setting" ? Settings : MapPin;
+      const Icon = item.icon;
       return (
         <>
           <Icon size={16} strokeWidth={1.75} className="mx-1 shrink-0 text-ink-secondary" />

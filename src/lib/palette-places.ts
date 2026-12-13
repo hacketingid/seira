@@ -1,4 +1,6 @@
+import { Keyboard, Puzzle, Settings, Zap, type LucideIcon } from "lucide-react";
 import { UI_PLACES, type UiPlace } from "../../shared/ui-places";
+import { PALETTE_PLACE_ICONS, TEAM_MAP_ID } from "@/lib/palette-place-icons";
 import { needsAdvanced, pageById, SETTINGS_INDEX, visiblePages, type SettingsContext, type SettingsIndexEntry, type SettingsPageId } from "@/components/settings/settings-index";
 import { productName } from "@/lib/brand";
 import { t } from "@/lib/i18n";
@@ -90,7 +92,7 @@ function placeShown(place: UiPlace, facts: PaletteFacts): boolean {
 
 const PAGE_OF_SETTING: Readonly<Record<string, string>> = { apps: "sidebar.apps" };
 
-const TEAM_MAP = { id: "page.team-map", labelKey: "sidebar.nav.teamMap", words: ["team", "people", "org chart", "departments", "who reports to"] } as const;
+const TEAM_MAP = { id: TEAM_MAP_ID, labelKey: "sidebar.nav.teamMap", words: ["team", "people", "org chart", "departments", "who reports to"] } as const;
 
 export type GoToTarget =
   | { type: "page"; id: string }
@@ -99,6 +101,7 @@ export type GoToTarget =
 
 export interface GoToItem extends PaletteCandidate {
   target: GoToTarget;
+  icon: LucideIcon;
   /** "Settings → Appearance → Theme" for a setting; absent for a page or a place. */
   path?: string;
 }
@@ -119,6 +122,10 @@ function settingsPageName(page: SettingsPageId, facts: PaletteFacts): string {
 
 const entryName = (entry: Pick<SettingsIndexEntry, "labelKey" | "macLabelKey">) =>
   t(entry.macLabelKey && isMacPlatform() ? entry.macLabelKey : entry.labelKey, { app: productName(), helper: "" });
+
+const JUMP_ICONS: Readonly<Record<NonNullable<SettingsIndexEntry["jump"]>, LucideIcon>> = {
+  apps: Puzzle, automations: Zap, shortcuts: Keyboard, bot: Settings,
+};
 
 function settingsItems(facts: PaletteFacts): GoToItem[] {
   const ctx = facts.settings;
@@ -147,6 +154,7 @@ function settingsItems(facts: PaletteFacts): GoToItem[] {
     const into = PAGE_OF_SETTING[entry.id];
     add(into ? `place:${into}` : `${entry.page}:${entry.labelKey}:${entry.anchor ?? ""}`, {
       id: goToIdOfSetting(entry.id), name, words: entry.synonyms, top: entry.topFor, path,
+      icon: entry.jump ? JUMP_ICONS[entry.jump] : pageById(entry.page).icon ?? Settings,
       target: { type: "setting", id: entry.id, page: entry.page, anchor: entry.anchor, jump: entry.jump, advanced: !ctx.advanced && (Boolean(entry.advanced) || simpleHides(entry.page)) },
     });
   }
@@ -156,7 +164,7 @@ function settingsItems(facts: PaletteFacts): GoToItem[] {
     if (own) own.words = union(own.words, page.synonyms);
     else {
       items.set(`setting:page:${page.id}`, {
-        id: `setting:page:${page.id}`, name, words: page.synonyms, path: [settings, name].join(" → "),
+        id: `setting:page:${page.id}`, name, words: page.synonyms, path: [settings, name].join(" → "), icon: page.icon ?? Settings,
         target: { type: "setting", id: `page:${page.id}`, page: page.id, advanced: !ctx.advanced && simpleHides(page.id) },
       });
     }
@@ -180,16 +188,16 @@ export function goToItems(facts: PaletteFacts): GoToItem[] {
     if (PAGE_OF_PLACE[place.id]) {
       const page = PAGE_OF_PLACE[place.id]!;
       const target = UI_PLACES.find((one) => one.id === page);
-      merge({ id: `place:${page}`, name: target ? placeName(target) : name, words: union(words, [name]), target: { type: "page", id: page } });
-    } else if (PAGE_ACTIONS[place.id]) merge({ id: `place:${place.id}`, name, words, target: { type: "page", id: place.id } });
+      merge({ id: `place:${page}`, name: target ? placeName(target) : name, words: union(words, [name]), icon: PALETTE_PLACE_ICONS[page as keyof typeof PALETTE_PLACE_ICONS], target: { type: "page", id: page } });
+    } else if (PAGE_ACTIONS[place.id]) merge({ id: `place:${place.id}`, name, words, icon: PALETTE_PLACE_ICONS[place.id as keyof typeof PALETTE_PLACE_ICONS], target: { type: "page", id: place.id } });
     else {
       const host = PAGE_PREFIXES.find(([prefix]) => place.id.startsWith(prefix))?.[1];
       const hostPlace = host ? UI_PLACES.find((one) => one.id === host) : undefined;
       const path = hostPlace ? `${placeName(hostPlace)} → ${name}` : undefined;
-      merge({ id: `place:${place.id}`, name, words, target: { type: "place", place }, path });
+      merge({ id: `place:${place.id}`, name, words, icon: PALETTE_PLACE_ICONS[place.id as keyof typeof PALETTE_PLACE_ICONS], target: { type: "place", place }, path });
     }
   }
-  if (facts.settings.advanced) merge({ id: `place:${TEAM_MAP.id}`, name: t(TEAM_MAP.labelKey), words: [...TEAM_MAP.words], target: { type: "page", id: TEAM_MAP.id } });
+  if (facts.settings.advanced) merge({ id: `place:${TEAM_MAP.id}`, name: t(TEAM_MAP.labelKey), words: [...TEAM_MAP.words], icon: PALETTE_PLACE_ICONS[TEAM_MAP_ID], target: { type: "page", id: TEAM_MAP.id } });
   for (const item of settingsItems(facts)) merge(item);
   return [...items.values()];
 }

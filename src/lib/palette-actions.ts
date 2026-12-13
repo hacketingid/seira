@@ -1,5 +1,5 @@
 import {
-  Bot as BotIcon, CalendarClock, Keyboard, ListTodo, Palette, PanelLeft, Puzzle, Search, Server, Settings, SlidersHorizontal, Smartphone, SquarePen, UserPlus, Users, Workflow,
+  Bot as BotIcon, Keyboard, ListTodo, Palette, PanelLeft, Puzzle, Search, Server, Settings, SlidersHorizontal, Smartphone, SquarePen, UserPlus, Users, Workflow, Zap,
   type LucideIcon,
 } from "lucide-react";
 import { pageById, SETTINGS_INDEX } from "@/components/settings/settings-index";
@@ -52,7 +52,7 @@ export interface PaletteAction {
   id: string;
   labelKey: LocaleKey | ((state: ActionState) => LocaleKey);
   labelParams?: (state: ActionState) => Record<string, string>;
-  icon: LucideIcon;
+  icon: LucideIcon | ((state: ActionState) => LucideIcon);
   keys: ShortcutItem | null;
   desktopOnlyKeys: boolean;
   keysOnView?: ActionState["view"];
@@ -88,7 +88,7 @@ const shortcutById = (id: string): ShortcutItem | null => SHORTCUT_GROUPS.flatMa
 function goToSetting(id: string, dispatch: (action: Action) => void, state: ActionState): void {
   const entry = SETTINGS_INDEX.find((one) => one.id === id)!;
   const item: GoToItem = {
-    id: `setting:${id}`, name: id,
+    id: `setting:${id}`, name: id, icon: Settings,
     target: { type: "setting", id, page: entry.page, anchor: entry.anchor, jump: entry.jump, advanced: false },
   };
   activateGoTo(item, { dispatch, advanced: state.advanced, settings: state.facts.settings, setAdvanced: setAdvancedMode });
@@ -129,7 +129,7 @@ export const PALETTE_ACTIONS: readonly PaletteAction[] = [
     run: (dispatch) => { dispatch({ type: "showBoard" }); requestPage("new-todo"); },
   },
   {
-    id: "new-automation", labelKey: "palette.action.newAutomation", icon: CalendarClock, keys: null, desktopOnlyKeys: false, scope: "global",
+    id: "new-automation", labelKey: "palette.action.newAutomation", icon: Zap, keys: null, desktopOnlyKeys: false, scope: "global",
     words: ["create automation", "add routine", "new routine", "schedule", "trigger"],
     visible: () => true,
     run: (dispatch) => { dispatch({ type: "showRoutines", view: "list" }); requestPage("new-automation"); },
@@ -220,6 +220,7 @@ export function actionKeys(action: PaletteAction, state: ActionState): string[] 
 
 export interface PaletteActionItem extends PaletteCandidate {
   action: PaletteAction;
+  icon: LucideIcon;
   label: string;
   keysShown: string[] | null;
   value?: string | null;
@@ -228,7 +229,7 @@ export interface PaletteActionItem extends PaletteCandidate {
 export function actionItemsOf(actions: readonly PaletteAction[], state: ActionState): PaletteActionItem[] {
   return actions.filter((action) => action.visible(state)).map((action) => {
     const label = labelOf(action, state);
-    return { id: `action:${action.id}`, name: label, words: action.words, lead: action.lead, action, label, keysShown: actionKeys(action, state), value: action.value?.(state) ?? null };
+    return { id: `action:${action.id}`, name: label, words: action.words, lead: action.lead, action, icon: typeof action.icon === "function" ? (action.icon as (state: ActionState) => LucideIcon)(state) : action.icon, label, keysShown: actionKeys(action, state), value: action.value?.(state) ?? null };
   });
 }
 
