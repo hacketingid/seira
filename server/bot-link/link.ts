@@ -92,7 +92,7 @@ export interface BotLinkDeps {
   model?(bot: LocalBot): string | undefined;
   level(bot: LocalBot): Level;
   /** Opens the thread another place's work runs in, and returns its id. */
-  openThread(bot: LocalBot, title: string, opener: { botId: string; name: string; threadId: string }): string | undefined;
+  openThread(bot: LocalBot, title: string, opener: { botId: string; name: string; threadId: string; serverName?: string }): string | undefined;
   hasThread(botId: string, threadId: string): boolean;
   personName(threadId: string): string | undefined;
   /** "Sent to …" in the requester's conversation. */
@@ -547,7 +547,9 @@ export function createBotLink(deps: BotLinkDeps) {
       const key = `${peer}:${frame.thread}`;
       let threadId = state.threads[key]?.threadId;
       if (!threadId || !deps.hasThread(bot.id, threadId)) {
-        const opened = deps.openThread(bot, `@${frame.from.name} · work`, { botId: address.botId, name: frame.from.name, threadId: address.threadId });
+        const serverName = state.peers[peer]?.place.name;
+        const opened = deps.openThread(bot, `@${frame.from.name} · work`, { botId: address.botId, name: frame.from.name, threadId: address.threadId,
+          ...(serverName ? { serverName } : {}) });
         if (!opened) throw new Error(NOT_HERE);
         threadId = opened;
       }
