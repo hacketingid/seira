@@ -547,9 +547,7 @@ export function createBotLink(deps: BotLinkDeps) {
       const key = `${peer}:${frame.thread}`;
       let threadId = state.threads[key]?.threadId;
       if (!threadId || !deps.hasThread(bot.id, threadId)) {
-        const serverName = state.peers[peer]?.place.name;
-        const opened = deps.openThread(bot, `@${frame.from.name} · work`, { botId: address.botId, name: frame.from.name, threadId: address.threadId,
-          ...(serverName ? { serverName } : {}) });
+        const opened = deps.openThread(bot, `@${frame.from.name} · work`, { botId: address.botId, name: frame.from.name, threadId: address.threadId, ...(state.peers[peer]?.place.name ? { serverName: state.peers[peer]?.place.name } : {}) });
         if (!opened) throw new Error(NOT_HERE);
         threadId = opened;
       }
